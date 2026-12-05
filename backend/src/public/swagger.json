@@ -160,7 +160,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["exe", "msi", "deb", "rpm", "rpm-suse", "appimage", "pkg", "dmg-x64", "dmg-arm64"],
+              "enum": ["exe", "msi", "deb", "rpm", "rpm-suse", "appimage", "pkg", "dmg-x64", "dmg-arm64", "macpkg-x64", "macpkg-arm64", "apk"],
               "default": "exe"
             },
             "description": "Tipo de artefato para download"
@@ -704,6 +704,8 @@
           "artifactPkgUrl": { "type": "string", "description": "URL do PKG (Linux)" },
           "artifactDmgX64Url": { "type": "string", "description": "URL do DMG x64 (macOS)" },
           "artifactDmgArm64Url": { "type": "string", "description": "URL do DMG ARM64 (macOS)" },
+          "artifactMacPkgX64Url": { "type": "string", "description": "URL do instalador PKG x64 (macOS)" },
+          "artifactMacPkgArm64Url": { "type": "string", "description": "URL do instalador PKG ARM64 (macOS)" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
           "completedAt": { "type": "string", "format": "date-time" },

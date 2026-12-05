@@ -67,12 +67,12 @@ const uploadArtifact = multer({
   storage,
   limits: { fileSize: 200 * 1024 * 1024 }, // 200MB limit for build artifacts
   fileFilter: (req, file, cb) => {
-    const allowedExtensions = ['.exe', '.msi', '.deb', '.rpm', '.appimage', '.flatpak', '.zst', '.dmg', '.apk'];
+    const allowedExtensions = ['.exe', '.msi', '.deb', '.rpm', '.appimage', '.flatpak', '.zst', '.dmg', '.pkg', '.apk'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowedExtensions.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error('Only EXE, MSI, DEB, RPM, AppImage, Flatpak, pkg.tar.zst and DMG files are allowed'));
+      cb(new Error('Only EXE, MSI, DEB, RPM, AppImage, Flatpak, pkg.tar.zst, DMG, macOS PKG and APK files are allowed'));
     }
   },
 });
@@ -255,7 +255,7 @@ router.get('/artifact/:jobId', (req: Request, res: Response) => {
 
   // Real mode - try to find the artifact
   // For Linux and macOS files, search by extension since filenames may vary
-  const extensionTypes = ['deb', 'rpm', 'rpm-suse', 'appimage', 'pkg', 'dmg-x64', 'dmg-arm64', 'apk'];
+  const extensionTypes = ['deb', 'rpm', 'rpm-suse', 'appimage', 'pkg', 'dmg-x64', 'dmg-arm64', 'macpkg-x64', 'macpkg-arm64', 'apk'];
 
   if (extensionTypes.includes(typeStr)) {
     const artifact = getBuildArtifactByExtension(job.uuid, typeStr);
@@ -502,6 +502,7 @@ router.post(
     const isAppImage = filename.endsWith('.appimage');
     const isPkg = filename.endsWith('.zst'); // pkg.tar.zst
     const isDmg = filename.endsWith('.dmg');
+    const isMacPkg = filename.endsWith('.pkg'); // macOS installer (Arch packages end in .zst)
     const isApk = filename.endsWith('.apk');
 
     const updates: Partial<BuildJob> = {};
@@ -537,6 +538,13 @@ router.post(
       } else {
         // Default to x64 if architecture not specified
         updates.artifactDmgX64Url = `/api/artifact/${job.id}?type=dmg-x64`;
+      }
+    }
+    if (isMacPkg) {
+      if (filename.includes('x86_64') || filename.includes('x64')) {
+        updates.artifactMacPkgX64Url = `/api/artifact/${job.id}?type=macpkg-x64`;
+      } else {
+        updates.artifactMacPkgArm64Url = `/api/artifact/${job.id}?type=macpkg-arm64`;
       }
     }
     if (isApk) {
