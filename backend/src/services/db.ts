@@ -72,6 +72,8 @@ db.exec(`
     artifact_dmg_x64_url TEXT,
     artifact_dmg_arm64_url TEXT,
     artifact_apk_url TEXT,
+    artifact_macpkg_x64_url TEXT,
+    artifact_macpkg_arm64_url TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     completed_at TEXT,
@@ -94,6 +96,17 @@ db.exec(`
     default_config TEXT
   );
 `);
+
+// Columns added after the first release: databases created before them get them here.
+const jobColumns = new Set(
+  (db.prepare('PRAGMA table_info(jobs)').all() as { name: string }[]).map((c) => c.name)
+);
+for (const column of ['artifact_macpkg_x64_url', 'artifact_macpkg_arm64_url']) {
+  if (!jobColumns.has(column)) {
+    db.exec(`ALTER TABLE jobs ADD COLUMN ${column} TEXT`);
+    logger.info(`Added column jobs.${column}`);
+  }
+}
 
 logger.info(`SQLite database initialized at ${DB_PATH}`);
 
