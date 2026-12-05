@@ -21,6 +21,8 @@ function rowToJob(row: any): BuildJob {
     artifactDmgX64Url: row.artifact_dmg_x64_url ?? undefined,
     artifactDmgArm64Url: row.artifact_dmg_arm64_url ?? undefined,
     artifactApkUrl: row.artifact_apk_url ?? undefined,
+    artifactMacPkgX64Url: row.artifact_macpkg_x64_url ?? undefined,
+    artifactMacPkgArm64Url: row.artifact_macpkg_arm64_url ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     completedAt: row.completed_at ?? undefined,
@@ -36,12 +38,14 @@ export function createJob(job: BuildJob): BuildJob {
       artifact_url, artifact_msi_url, artifact_deb_url, artifact_rpm_url,
       artifact_rpm_suse_url, artifact_app_image_url, artifact_pkg_url,
       artifact_dmg_x64_url, artifact_dmg_arm64_url, artifact_apk_url,
+      artifact_macpkg_x64_url, artifact_macpkg_arm64_url,
       created_at, updated_at, completed_at, workflow_run_id, workflow_run_url
     ) VALUES (
       ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?,
       ?, ?, ?,
+      ?, ?,
       ?, ?, ?, ?, ?
     )
   `).run(
@@ -51,6 +55,7 @@ export function createJob(job: BuildJob): BuildJob {
     job.artifactDebUrl ?? null, job.artifactRpmUrl ?? null,
     job.artifactRpmSuseUrl ?? null, job.artifactAppImageUrl ?? null, job.artifactPkgUrl ?? null,
     job.artifactDmgX64Url ?? null, job.artifactDmgArm64Url ?? null, job.artifactApkUrl ?? null,
+    job.artifactMacPkgX64Url ?? null, job.artifactMacPkgArm64Url ?? null,
     job.createdAt, job.updatedAt, job.completedAt ?? null,
     job.workflowRunId ?? null, job.workflowRunUrl ?? null
   );
@@ -84,6 +89,7 @@ export function updateJob(id: string, updates: Partial<BuildJob>): BuildJob | un
       artifact_url = ?, artifact_msi_url = ?, artifact_deb_url = ?, artifact_rpm_url = ?,
       artifact_rpm_suse_url = ?, artifact_app_image_url = ?, artifact_pkg_url = ?,
       artifact_dmg_x64_url = ?, artifact_dmg_arm64_url = ?, artifact_apk_url = ?,
+      artifact_macpkg_x64_url = ?, artifact_macpkg_arm64_url = ?,
       updated_at = ?, completed_at = ?, workflow_run_id = ?, workflow_run_url = ?
     WHERE id = ?
   `).run(
@@ -102,6 +108,8 @@ export function updateJob(id: string, updates: Partial<BuildJob>): BuildJob | un
     updates.artifactDmgX64Url ?? row.artifact_dmg_x64_url,
     updates.artifactDmgArm64Url ?? row.artifact_dmg_arm64_url,
     updates.artifactApkUrl ?? row.artifact_apk_url,
+    updates.artifactMacPkgX64Url ?? row.artifact_macpkg_x64_url,
+    updates.artifactMacPkgArm64Url ?? row.artifact_macpkg_arm64_url,
     now,
     updates.completedAt ?? row.completed_at,
     updates.workflowRunId ?? row.workflow_run_id,

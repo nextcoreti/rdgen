@@ -102,6 +102,12 @@ export function getBuildArtifactByExtension(uuid: string, extension: string): { 
   } else if (normalizedExt === '.dmg-arm64') {
     // macOS DMG for Apple Silicon (aarch64/arm64)
     matchingFile = files.find(f => f.toLowerCase().endsWith('.dmg') && (f.includes('aarch64') || f.includes('arm64')));
+  } else if (normalizedExt === '.macpkg-x64') {
+    // macOS installer package for Intel (x86_64)
+    matchingFile = files.find(f => f.toLowerCase().endsWith('.pkg') && (f.includes('x86_64') || f.includes('x64')));
+  } else if (normalizedExt === '.macpkg-arm64') {
+    // macOS installer package for Apple Silicon (aarch64/arm64)
+    matchingFile = files.find(f => f.toLowerCase().endsWith('.pkg') && !f.includes('x86_64') && !f.includes('x64'));
   } else {
     matchingFile = files.find(f => f.toLowerCase().endsWith(normalizedExt));
   }
