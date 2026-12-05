@@ -386,6 +386,26 @@ export default function BuildProgress({ jobId, onComplete, onError, showDetails 
                 Download DMG (Apple Silicon)
               </a>
             )}
+            {job.artifactMacPkgX64Url && (
+              <a
+                href={job.artifactMacPkgX64Url}
+                className="btn-primary inline-flex items-center gap-2 text-sm px-6 py-2"
+                download
+              >
+                <i className="fas fa-download"></i>
+                Download PKG installer (Intel)
+              </a>
+            )}
+            {job.artifactMacPkgArm64Url && (
+              <a
+                href={job.artifactMacPkgArm64Url}
+                className="btn-primary inline-flex items-center gap-2 text-sm px-6 py-2"
+                download
+              >
+                <i className="fas fa-download"></i>
+                Download PKG installer (Apple Silicon)
+              </a>
+            )}
             {/* Android */}
             {job.artifactApkUrl && (
               <a
@@ -398,7 +418,7 @@ export default function BuildProgress({ jobId, onComplete, onError, showDetails 
               </a>
             )}
           </div>
-          {!job.artifactUrl && !job.artifactMsiUrl && !job.artifactDebUrl && !job.artifactRpmUrl && !job.artifactAppImageUrl && !job.artifactPkgUrl && !job.artifactDmgX64Url && !job.artifactDmgArm64Url && !job.artifactApkUrl && (
+          {!job.artifactUrl && !job.artifactMsiUrl && !job.artifactDebUrl && !job.artifactRpmUrl && !job.artifactAppImageUrl && !job.artifactPkgUrl && !job.artifactDmgX64Url && !job.artifactDmgArm64Url && !job.artifactMacPkgX64Url && !job.artifactMacPkgArm64Url && !job.artifactApkUrl && (
             <p className="text-yellow-400 text-sm mt-2">
               <i className="fas fa-exclamation-triangle mr-1"></i>
               Download links not available yet. Please wait...

@@ -152,6 +152,8 @@ export interface BuildJob {
   // macOS artifacts
   artifactDmgX64Url?: string;
   artifactDmgArm64Url?: string;
+  artifactMacPkgX64Url?: string;
+  artifactMacPkgArm64Url?: string;
   // Android artifacts
   artifactApkUrl?: string;
   createdAt: string;

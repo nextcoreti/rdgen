@@ -669,7 +669,7 @@ jobs:
           security create-keychain -p "$KC_PASS" "$KC"
           security set-keychain-settings -lut 21600 "$KC"
           security unlock-keychain -p "$KC_PASS" "$KC"
-          if ! security import "$P12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign; then
+          if ! security import "$P12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/productsign; then
             echo "::error::could not import the .p12 (wrong MACOS_P12_PASSWORD or corrupt file)"
             rm -f "$P12"; exit 1
           fi
@@ -781,6 +781,91 @@ jobs:
           xcrun stapler validate "$DMG"
           spctl -a -vvv -t open --context context:primary-signature "$DMG"
 
+      # Installer package: installs the app plus the service and the agent that owns
+      # the menu-bar icon (the DMG only copies the app). Built after the DMG and
+      # allowed to fail on its own, so a pkg problem never holds back the DMG.
+      - name: Build macOS installer (.pkg)
+        id: macpkg
+        continue-on-error: true
+        shell: bash
+        env:
+          NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          APP_SRC="flutter/build/macos/Build/Products/Release/${{ env.appname }}.app"
+          WORK="$RUNNER_TEMP/macpkg"
+          OUT="$GITHUB_WORKSPACE/${{ env.appname }}-${{ matrix.job.arch }}.pkg"
+          rm -rf "$WORK"; mkdir -p "$WORK/root/Applications"
+          curl -fsSL https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/macpkg.py -o "$WORK/macpkg.py"
+          python3 "$WORK/macpkg.py" --src . --app "$APP_SRC" --appname "${{ env.appname }}" --out "$WORK"
+          source "$WORK/env"
+          ditto "$APP_SRC" "$WORK/root/Applications/$APP_RT.app"
+          # Never let Installer "relocate" the app to another copy with the same bundle id
+          pkgbuild --analyze --root "$WORK/root" "$WORK/component.plist"
+          python3 -c 'import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,"rb")); [e.__setitem__("BundleIsRelocatable",False) for e in d]; plistlib.dump(d,open(p,"wb"))' "$WORK/component.plist"
+          PKG_VERSION="${VERSION}"; [[ "$PKG_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || PKG_VERSION="0.0.0"
+          pkgbuild --root "$WORK/root" --component-plist "$WORK/component.plist" --scripts "$WORK/scripts" \
+            --identifier "$BUNDLE_ID.pkg" --version "$PKG_VERSION" --install-location / "$WORK/component.pkg"
+
+          if [ -z "${SIGN_KEYCHAIN:-}" ]; then
+            productbuild --package "$WORK/component.pkg" "$OUT"
+            echo "::warning::no signing certificate: the .pkg is unsigned (Gatekeeper blocks double-click; 'installer -pkg' as root still works)"
+            exit 0
+          fi
+
+          INSTALLER_ID=$(security find-identity -v "$SIGN_KEYCHAIN" | grep "Developer ID Installer" | head -1 | awk '{print $2}' || true)
+          if [ -z "$INSTALLER_ID" ]; then
+            echo "::error::the .p12 in MACOS_P12_BASE64 has no 'Developer ID Installer' identity: export both Developer ID certificates (Application and Installer) into the same .p12"
+            exit 1
+          fi
+          productbuild --package "$WORK/component.pkg" --sign "$INSTALLER_ID" --keychain "$SIGN_KEYCHAIN" --timestamp "$OUT"
+          pkgutil --check-signature "$OUT"
+
+          if [ -z "$NOTARY_KEY_ID" ] || [ -z "$NOTARY_ISSUER_ID" ] || [ -z "$NOTARY_KEY" ]; then
+            echo "::error::notarization secrets missing (MACOS_NOTARY_KEY_ID, MACOS_NOTARY_ISSUER_ID, MACOS_NOTARY_KEY)"
+            exit 1
+          fi
+          P8="$RUNNER_TEMP/notary-pkg.p8"
+          printf '%s\n' "$NOTARY_KEY" > "$P8"
+          trap 'rm -f "$P8"' EXIT
+          NOTARY_AUTH=(--key "$P8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+          jfield() { python3 -c "import json,sys;print(json.load(sys.stdin).get(sys.argv[1],''))" "$1" 2>/dev/null || true; }
+          SUB_ID=""
+          for i in 1 2 3; do
+            SUB_ID=$(xcrun notarytool submit "$OUT" "${NOTARY_AUTH[@]}" --output-format json | jfield id) || true
+            [ -n "$SUB_ID" ] && break
+            sleep 30
+          done
+          echo "notary submission (pkg): ${SUB_ID:-none}"
+          STATUS=""
+          if [ -n "$SUB_ID" ]; then
+            for i in $(seq 1 120); do
+              STATUS=$(xcrun notarytool info "$SUB_ID" "${NOTARY_AUTH[@]}" --output-format json | jfield status) || true
+              echo "notary status pkg ($i): ${STATUS:-no answer}"
+              case "$STATUS" in Accepted|Invalid|Rejected) break ;; esac
+              sleep 60
+            done
+          fi
+          if [ "$STATUS" != "Accepted" ]; then
+            [ -n "$SUB_ID" ] && xcrun notarytool log "$SUB_ID" "${NOTARY_AUTH[@]}" || true
+            echo "::error::pkg notarization was not accepted (status: ${STATUS:-unknown})"
+            rm -f "$OUT"
+            exit 1
+          fi
+          xcrun stapler staple "$OUT"
+          xcrun stapler validate "$OUT"
+          spctl -a -vvv -t install "$OUT"
+
+      - name: Report .pkg failure
+        if: steps.macpkg.outcome == 'failure'
+        shell: bash
+        run: |
+          rm -f "$GITHUB_WORKSPACE/${{ env.appname }}-${{ matrix.job.arch }}.pkg"
+          echo "::error::the macOS .pkg could not be built; the DMG is still delivered. See the 'Build macOS installer (.pkg)' step."
+
       - name: Remove signing keychain
         if: always() && env.SIGN_KEYCHAIN != ''
         shell: bash
@@ -804,6 +889,10 @@ jobs:
             echo "No DMG file found matching the pattern"
             exit 1
           fi
+          if [ -f "${{ env.appname }}-${{ matrix.job.arch }}.pkg" ]; then
+            mv "${{ env.appname }}-${{ matrix.job.arch }}.pkg" "${{ env.filename }}-${{ matrix.job.arch }}.pkg"
+            echo "Renamed to ${{ env.filename }}-${{ matrix.job.arch }}.pkg"
+          fi
 
       - name: send file to rdgen server
         if: ${{ env.rdgen == 'true' }}
@@ -816,6 +905,15 @@ jobs:
             -F "file=@$GITHUB_WORKSPACE/${{ env.filename }}-${{ matrix.job.arch }}.dmg" \
             -F "uuid=${{ env.uuid }}" \
             "${{ secrets.GENURL }}/save_custom_client"
+          PKG="$GITHUB_WORKSPACE/${{ env.filename }}-${{ matrix.job.arch }}.pkg"
+          if [ -f "$PKG" ]; then
+            curl -i -X POST \
+              -H "Content-Type: multipart/form-data" \
+              -H "Authorization: Bearer $OIDC" \
+              -F "file=@$PKG" \
+              -F "uuid=${{ env.uuid }}" \
+              "${{ secrets.GENURL }}/save_custom_client"
+          fi
         
 
       - name: send file to api server
@@ -827,4 +925,12 @@ jobs:
             -H "Authorization: Bearer ${{ env.token }}" \
             -F "file=@$GITHUB_WORKSPACE/${{ env.filename }}-${{ matrix.job.arch }}.dmg" \
             "${{ env.apiServer }}/api/save_custom_client"
+          PKG="$GITHUB_WORKSPACE/${{ env.filename }}-${{ matrix.job.arch }}.pkg"
+          if [ -f "$PKG" ]; then
+            curl -i -X POST \
+              -H "Content-Type: multipart/form-data" \
+              -H "Authorization: Bearer ${{ env.token }}" \
+              -F "file=@$PKG" \
+              "${{ env.apiServer }}/api/save_custom_client"
+          fi
 
