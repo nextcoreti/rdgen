@@ -9,12 +9,42 @@ export const OIDC_AUDIENCE = 'rdgen';
 
 let jwksCache: { keys: any[]; fetchedAt: number } | null = null;
 
+const JWKS_ATTEMPTS = 3;
+const JWKS_RETRY_DELAY_MS = 3000;
+const JWKS_TIMEOUT_MS = 10000;
+
+// A single network hiccup while fetching GitHub's keys used to reject the
+// build (401). Retry a few times before giving up.
+async function fetchJwks(): Promise<any[]> {
+  let lastErr: any;
+  for (let attempt = 1; attempt <= JWKS_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(JWKS_URL, { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`JWKS fetch failed: HTTP ${res.status}`);
+      const keys = ((await res.json()) as any).keys;
+      if (!Array.isArray(keys)) throw new Error('JWKS response has no keys');
+      return keys;
+    } catch (err: any) {
+      lastErr = err;
+      const cause = err?.cause?.code || err?.cause?.message || '';
+      logger.warn(`JWKS fetch attempt ${attempt}/${JWKS_ATTEMPTS} failed: ${err.message}${cause ? ` (${cause})` : ''}`);
+      if (attempt < JWKS_ATTEMPTS) await new Promise(r => setTimeout(r, JWKS_RETRY_DELAY_MS));
+    }
+  }
+  throw lastErr;
+}
+
 async function getSigningKey(kid: string): Promise<crypto.KeyObject | undefined> {
   const stale = !jwksCache || Date.now() - jwksCache.fetchedAt > 60 * 60 * 1000;
   if (stale || !jwksCache!.keys.some(k => k.kid === kid)) {
-    const res = await fetch(JWKS_URL);
-    if (!res.ok) throw new Error(`JWKS fetch failed: ${res.status}`);
-    jwksCache = { keys: ((await res.json()) as any).keys, fetchedAt: Date.now() };
+    try {
+      jwksCache = { keys: await fetchJwks(), fetchedAt: Date.now() };
+    } catch (err) {
+      // Keep using the keys we already have if GitHub is unreachable; the
+      // token still has to be signed by one of them.
+      if (!jwksCache) throw err;
+      logger.warn('JWKS refresh failed, using cached keys');
+    }
   }
   const jwk = jwksCache!.keys.find(k => k.kid === kid);
   return jwk ? crypto.createPublicKey({ key: jwk, format: 'jwk' }) : undefined;
