@@ -24,6 +24,15 @@ function formatElapsedTime(seconds: number): string {
   return `${secs}s`;
 }
 
+// Architecture label for a build file name.
+function fileArch(name: string): string {
+  if (/x86_64|amd64|x64/i.test(name)) return 'x86_64 (amd64)';
+  if (/aarch64|arm64/i.test(name)) return 'ARM64';
+  if (/armv7/i.test(name)) return 'ARMv7';
+  if (/universal/i.test(name)) return 'Universal';
+  return '';
+}
+
 export default function BuildProgress({ jobId, onComplete, onError, showDetails = false }: BuildProgressProps) {
   const [job, setJob] = useState<BuildJob | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -423,6 +432,31 @@ export default function BuildProgress({ jobId, onComplete, onError, showDetails 
               <i className="fas fa-exclamation-triangle mr-1"></i>
               Download links not available yet. Please wait...
             </p>
+          )}
+          {job.files && job.files.length > 0 && (
+            <div className="w-full max-w-xl mt-6">
+              <h4 className="text-sm font-semibold text-gray-300 mb-2">
+                <i className="fas fa-folder-open mr-1"></i>
+                Todos os arquivos ({job.files.length})
+              </h4>
+              <ul className="text-sm divide-y divide-gray-800 border border-gray-800 rounded">
+                {job.files.map((f) => (
+                  <li key={f} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                    <span className="font-mono text-xs text-gray-300 break-all">{f}</span>
+                    <span className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs text-gray-500">{fileArch(f)}</span>
+                      <a
+                        href={`/api/artifact/${job.id}?file=${encodeURIComponent(f)}`}
+                        className="text-primary hover:underline"
+                        download
+                      >
+                        <i className="fas fa-download"></i>
+                      </a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       )}

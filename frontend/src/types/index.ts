@@ -138,6 +138,7 @@ export type BuildStatus =
 
 export interface BuildJob {
   id: string;
+  files?: string[];  // every file of a completed build (all architectures)
   uuid: string;
   config: BuildConfig;
   status: BuildStatus;
