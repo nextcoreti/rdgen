@@ -343,11 +343,15 @@ jobs:
         shell: bash
         env:
           SUPPORT_NAME: ${{ fromJson(inputs.extras).supportName }}
+          THEME_ACCENT: ${{ fromJson(inputs.extras).accentColor }}
           PYTHONUTF8: "1"
         run: |
           B=./flutter/lib/nextcore/brand.dart
           if [ ! -f "$B" ]; then
-            echo "::notice::'Nome no aviso de conexao' so vale nas versoes com tema NextCore; ignorado"; exit 0
+            # Stock RustDesk: patch the connection window header directly.
+            curl -fsSL --retry 3 -o supportName.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/supportName.py
+            python supportName.py .
+            exit $?
           fi
           python - "$B" <<'PY'
           import os, sys
