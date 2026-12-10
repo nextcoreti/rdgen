@@ -3,6 +3,11 @@ import {
   API_HEARTBEAT_MIN, API_HEARTBEAT_MAX, supportsApiHeartbeatInterval,
 } from '../types';
 
+// '#RRGGBB' or '' (anything else is dropped so the workflow keeps the stock color).
+function hexColor(v?: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(v || '') ? (v as string) : '';
+}
+
 export function buildCustomJson(config: BuildConfig): CustomJson {
   const custom: CustomJson = {
     'override-settings': {},
@@ -71,9 +76,12 @@ export function buildCustomJson(config: BuildConfig): CustomJson {
   settings['enable-block-input'] = config.enableBlockingInput ? 'Y' : 'N';
   settings['allow-remote-config-modification'] = config.enableRemoteConfig ? 'Y' : 'N';
   settings['direct-server'] = config.enableDirectIp ? 'Y' : 'N';
+  // Hiding the connection window only works with the permanent password, so it
+  // forces that method; otherwise use the panel's choice (default: both).
+  const methods = ['use-both-passwords', 'use-permanent-password', 'use-temporary-password'];
   settings['verification-method'] = config.allowHideConnectionWindow
     ? 'use-permanent-password'
-    : 'use-both-passwords';
+    : (methods.includes(config.verificationMethod || '') ? config.verificationMethod as string : 'use-both-passwords');
   settings['approve-mode'] = config.approveMode;
   settings['allow-hide-cm'] = config.allowHideConnectionWindow ? 'Y' : 'N';
   settings['allow-remove-wallpaper'] = config.removeWallpaper ? 'Y' : 'N';
@@ -184,8 +192,15 @@ export function buildExtrasJson(
     supportName: sanitizeBrandText(config.supportName, 40),
     // Accent color baked into the Flutter theme. Validate to #RRGGBB; otherwise
     // send '' so the workflow skips the patch and keeps RustDesk's default blue.
-    accentColor: /^#[0-9a-fA-F]{6}$/.test(config.accentColor || '')
-      ? (config.accentColor as string)
+    accentColor: hexColor(config.accentColor),
+    // Light/dark surface and ID color: stock RustDesk only (the NextCore fork
+    // has its own design) and never the 32-bit Sciter build.
+    themeSurfaceLight: isNextcore ? '' : hexColor(config.themeSurfaceLight),
+    themeSurfaceDark: isNextcore ? '' : hexColor(config.themeSurfaceDark),
+    themeMeColor: isNextcore ? '' : hexColor(config.themeMeColor),
+    androidappid: /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test((config.androidAppId || '').trim())
+      && (config.androidAppId || '').trim().length <= 150
+      ? (config.androidAppId as string).trim()
       : '',
     token,
     tokenApiUrl,  // MVP: Token authentication API URL
