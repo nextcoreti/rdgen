@@ -376,6 +376,17 @@ jobs:
           curl -fsSL --retry 3 -o themeColors.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/themeColors.py
           python3 themeColors.py --rustdesk-root .
 
+      - name: connection window support name
+        if: fromJson(inputs.extras).supportName
+        shell: bash
+        env:
+          SUPPORT_NAME: ${{ fromJson(inputs.extras).supportName }}
+          THEME_ACCENT: ${{ fromJson(inputs.extras).accentColor }}
+          PYTHONUTF8: "1"
+        run: |
+          curl -fsSL --retry 3 -o supportName.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/supportName.py
+          python3 supportName.py .
+
       - name: change download link to custom
         if: env.downloadLink != 'https://rustdesk.com/download'
         continue-on-error: true
