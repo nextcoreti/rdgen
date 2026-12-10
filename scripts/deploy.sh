@@ -21,7 +21,7 @@ cd "$APP_DIR"
 
 active=$(cd backend && node -e '
   const db = require("better-sqlite3")("data/rdgen.db", { readonly: true });
-  const r = db.prepare("select count(*) n from jobs where status not in (\"completed\",\"failed\")").get();
+  const r = db.prepare("select count(*) n from jobs where status not in (?, ?)").get("completed", "failed");
   console.log(r.n);')
 if [ "$active" != "0" ] && [ "$FORCE" != "--force" ]; then
   echo "ABORT: $active build(s) running. Deploy after they finish (or --force)." >&2
