@@ -103,7 +103,7 @@ export default function ServerSection({ config, onChange }: ServerSectionProps) 
       />
       <p className="text-xs text-gray-500 mt-1">
         Fica em destaque na janela que o cliente vê quando alguém conecta, com o nome do técnico menor embaixo.
-        Só nas versões com tema NextCore.
+        O fundo dessa janela segue a cor de destaque (Visual). Windows, macOS e Linux.
       </p>
     </div>
   );

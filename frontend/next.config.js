@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // scripts/deploy.sh builds into .next-new and swaps it in when done,
+  // so the running panel never serves a half-built .next.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   async rewrites() {
     return [
       {

@@ -8,7 +8,7 @@ const PANEL_SECTIONS: { title: string; items: [string, string][] }[] = [
   {
     title: 'General',
     items: [
-      ['RustDesk Version', 'Versão do RustDesk usada no build. "-nextcore" compila o tema NextCore (por ora só Windows 64-bit).'],
+      ['RustDesk Version', 'Versão do RustDesk usada no build. Versões antigas salvas em perfis continuam abrindo, marcadas como "(versão antiga)".'],
       ['Configuration Name / Output Filename', 'Nome do perfil e nome dos arquivos gerados (sem espaços).'],
       ['Application Name', 'Nome do app: aparece no título, sob o ícone e nas permissões do macOS/Android. Vazio = "rustdesk".'],
       ['Android App ID', 'Só Android: identidade do app instalado (ex.: br.com.empresa.suporte). Com ID próprio o app não conflita com o RustDesk oficial.'],
@@ -24,7 +24,7 @@ const PANEL_SECTIONS: { title: string; items: [string, string][] }[] = [
       ['API Server', 'Servidor de API (login, catálogo, auditoria).'],
       ['Intervalo do heartbeat da API', '1.5.4+: de quanto em quanto tempo o cliente parado avisa a API (15–300 s).'],
       ['Custom URL (links / updates)', 'Troca os links para rustdesk.com e o link de download de atualização.'],
-      ['Company Name / Nome no aviso de conexão', 'Nome no "Sobre" e no instalador; nome em destaque na janela de conexão (tema NextCore).'],
+      ['Company Name / Nome no aviso de conexão', 'Nome no "Sobre" e no instalador; nome em destaque na janela de conexão (Windows, macOS, Linux).'],
     ],
   },
   {
