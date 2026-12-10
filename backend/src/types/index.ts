@@ -1,3 +1,5 @@
+export type VerificationMethod = 'use-both-passwords' | 'use-permanent-password' | 'use-temporary-password';
+
 export type Platform = 'windows' | 'windows-x86' | 'linux' | 'android' | 'macos';
 
 export type RustDeskVersion =
@@ -68,6 +70,11 @@ export interface BuildConfig {
   logoBase64?: string;
   privacyBase64?: string;
   accentColor: string;
+  themeSurfaceLight?: string;   // #RRGGBB light-theme surface; '' = stock
+  themeSurfaceDark?: string;    // #RRGGBB dark-theme surface; '' = stock
+  themeMeColor?: string;        // #RRGGBB ID / "me" color; '' = stock
+  verificationMethod?: VerificationMethod;
+  androidAppId?: string;        // Android applicationId; '' = com.carriez.flutter_hbb
   theme: ThemeMode;
   themeMode: PermissionMode;
   permissionsMode: PermissionMode;
@@ -186,6 +193,10 @@ export interface ExtrasJson {
   compname: string;
   supportName?: string;  // connection window big line (NextCore theme)
   accentColor?: string;  // #RRGGBB baked into the Flutter theme; '' = RustDesk default
+  themeSurfaceLight?: string;
+  themeSurfaceDark?: string;
+  themeMeColor?: string;
+  androidappid?: string;  // Android applicationId; '' = stock
   nextcoreRef?: string;  // branch in nextcoreti/rustdesk (NextCore theme); '' = official rustdesk tag
   token?: string;
   tokenApiUrl?: string;  // URL for token-based authentication (MVP)

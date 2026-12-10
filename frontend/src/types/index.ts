@@ -1,3 +1,5 @@
+export type VerificationMethod = 'use-both-passwords' | 'use-permanent-password' | 'use-temporary-password';
+
 export type Platform = 'windows' | 'windows-x86' | 'linux' | 'android' | 'macos';
 
 export type RustDeskVersion =
@@ -83,6 +85,11 @@ export interface BuildConfig {
   logoBase64?: string;
   privacyBase64?: string;
   accentColor: string;
+  themeSurfaceLight?: string;
+  themeSurfaceDark?: string;
+  themeMeColor?: string;
+  verificationMethod?: VerificationMethod;
+  androidAppId?: string;
   theme: ThemeMode;
   themeMode: PermissionMode;
 
@@ -197,6 +204,11 @@ export const DEFAULT_BUILD_CONFIG: BuildConfig = {
   autoCloseInactivity: false,
   allowHideConnectionWindow: false,
   accentColor: '',
+  themeSurfaceLight: '',
+  themeSurfaceDark: '',
+  themeMeColor: '',
+  verificationMethod: 'use-both-passwords',
+  androidAppId: '',
   theme: 'system',
   themeMode: 'default',
   permissionsMode: 'default',
@@ -232,38 +244,18 @@ export const DEFAULT_BUILD_CONFIG: BuildConfig = {
   displayMode: 'adaptive',
 };
 
+// Versions offered in the panel (same window as the official rdgen, plus 1.4.9
+// as the last 1.4). Older versions stay valid in saved profiles: the selector
+// still shows them, marked as old.
 export const RUSTDESK_VERSIONS: RustDeskVersion[] = [
   'nightly',
-  '1.5.3-nextcore',
   '1.5.5',
   '1.5.4',
+  '1.5.3-nextcore',
   '1.5.3',
   '1.5.1',
   '1.5.0',
   '1.4.9',
-  '1.4.8',
-  '1.4.7',
-  '1.4.6',
-  '1.4.5',
-  '1.4.4',
-  '1.4.3',
-  '1.4.2',
-  '1.4.1',
-  '1.4.0',
-  '1.3.9',
-  '1.3.8',
-  '1.3.7',
-  '1.3.6',
-  '1.3.5',
-  '1.3.4',
-  '1.3.3',
-  '1.3.2',
-  '1.3.1',
-  '1.3.0',
-  '1.2.7',
-  '1.2.6',
-  '1.2.5',
-  '1.2.3-1',
 ];
 
 export const PLATFORMS: { value: Platform; label: string; icon: string }[] = [

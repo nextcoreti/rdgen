@@ -1,6 +1,6 @@
 'use client';
 
-import { BuildConfig, ApproveMode } from '@/types';
+import { BuildConfig, ApproveMode, VerificationMethod } from '@/types';
 
 interface SecuritySectionProps {
   config: BuildConfig;
@@ -25,6 +25,21 @@ export default function SecuritySection({ config, onChange }: SecuritySectionPro
         <option value="password">Password Only</option>
         <option value="click">Click Only</option>
       </select>
+
+      <label className="input-label">Password verification method</label>
+      <select
+        value={config.allowHideConnectionWindow ? 'use-permanent-password' : (config.verificationMethod || 'use-both-passwords')}
+        onChange={(e) => onChange({ verificationMethod: e.target.value as VerificationMethod })}
+        className="input-field"
+        disabled={config.allowHideConnectionWindow}
+      >
+        <option value="use-both-passwords">Use both passwords</option>
+        <option value="use-permanent-password">Use permanent password only</option>
+        <option value="use-temporary-password">Use one-time password only</option>
+      </select>
+      {config.allowHideConnectionWindow && (
+        <p className="text-xs text-gray-500 mt-1">Hide connection window exige a senha permanente.</p>
+      )}
 
       {config.allowHideConnectionWindow && (
         <p className="text-yellow-500 text-xs mt-1 mb-1 animate-pulse">
