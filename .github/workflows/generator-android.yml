@@ -163,6 +163,7 @@ jobs:
           echo "delayFix=$(echo $EXTRAS | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('delayFix','false'))")" >> $GITHUB_ENV
           echo "xOffline=$(echo $EXTRAS | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('xOffline','false'))")" >> $GITHUB_ENV
           echo "removeNewVersionNotif=$(echo $EXTRAS | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('removeNewVersionNotif','false'))")" >> $GITHUB_ENV
+          echo "androidappid=$(echo $EXTRAS | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('androidappid',''))")" >> $GITHUB_ENV
           ICONLINK='${{ inputs.iconlink }}'
           if [ "$ICONLINK" != "false" ]; then
             echo "iconlink_url=$(echo $ICONLINK | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('url','false'))")" >> $GITHUB_ENV
@@ -418,11 +419,44 @@ jobs:
 
       - name: change app id to custom
         if: env.androidappid != '' && env.androidappid != 'com.carriez.flutter_hbb'
-        continue-on-error: true
-        shell: bash
+        shell: python
         run: |
-          # only the installed app id; the namespace must keep matching the Java/Kotlin package
-          sed -i -e '/applicationId/s|com.carriez.flutter_hbb|${{ env.androidappid }}|' ./flutter/android/app/build.gradle
+          # From bryangerlach/rdgen (GPL-3.0): change ONLY applicationId (the
+          # installed identity); the namespace must stay com.carriez.flutter_hbb
+          # or the Kotlin sources fail with "Unresolved reference: R".
+          import os, re, sys
+          path = "flutter/android/app/build.gradle"
+          app_id = os.environ.get("androidappid", "").strip()
+          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", app_id):
+              print(f"::error::invalid Android app id: {app_id!r}")
+              sys.exit(1)
+          with open(path, encoding="utf-8") as f:
+              text = f.read()
+          pattern = r'(?m)^(\s*applicationId\s+)["\x27]com\.carriez\.flutter_hbb["\x27]'
+          text, count = re.subn(pattern, lambda m: m.group(1) + f'"{app_id}"', text)
+          if count != 1:
+              print(f"::error::expected one applicationId line in {path}, replaced {count}")
+              sys.exit(1)
+          if not re.search(r'(?m)^\s*namespace\s+"com\.carriez\.flutter_hbb"', text):
+              print(f"::error::namespace in {path} is not com.carriez.flutter_hbb")
+              sys.exit(1)
+          with open(path, "w", encoding="utf-8", newline="") as f:
+              f.write(text)
+          print(f"applicationId -> {app_id} (namespace kept as com.carriez.flutter_hbb)")
+
+      # Panel theme colors (Accent, Light surface, Dark surface, ID/me) in the
+      # Flutter sources; themeColors.py fails the build if RustDesk moved them.
+      - name: theme colors
+        if: fromJson(inputs.extras).accentColor || fromJson(inputs.extras).themeSurfaceLight || fromJson(inputs.extras).themeSurfaceDark || fromJson(inputs.extras).themeMeColor
+        shell: bash
+        env:
+          THEME_ACCENT: ${{ fromJson(inputs.extras).accentColor }}
+          THEME_SURFACE_LIGHT: ${{ fromJson(inputs.extras).themeSurfaceLight }}
+          THEME_SURFACE_DARK: ${{ fromJson(inputs.extras).themeSurfaceDark }}
+          THEME_ME_COLOR: ${{ fromJson(inputs.extras).themeMeColor }}
+        run: |
+          curl -fsSL --retry 3 -o themeColors.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/themeColors.py
+          python3 themeColors.py --rustdesk-root .
 
       - name: change download link to custom
         if: env.downloadLink != 'https://rustdesk.com/download'

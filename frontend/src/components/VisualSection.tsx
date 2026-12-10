@@ -15,6 +15,32 @@ function toDataUrl(base64: string | undefined): string | null {
   return `data:image/png;base64,${base64}`;
 }
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const pick = (v: string | undefined, stock: string) => (HEX.test(v || '') ? (v as string) : stock);
+
+// One theme color: picker + hex text; '' keeps the stock RustDesk color.
+function ColorField({ label, stock, value, onChange }: {
+  label: string; stock: string; value?: string; onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <span className="text-xs text-gray-300">{label}</span>
+      <div className="flex items-center gap-2 mt-1">
+        <input type="color" value={pick(value, stock)} onChange={(e) => onChange(e.target.value.toUpperCase())}
+          className="h-8 w-12 rounded cursor-pointer bg-transparent border border-[#333] p-0" aria-label={label} />
+        <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value.trim())}
+          placeholder={`${stock} (original)`} className="input-field flex-1 text-xs" />
+        {value && (
+          <button type="button" onClick={() => onChange('')} className="text-red-500 hover:text-red-400 text-xs px-1"
+            aria-label={`Limpar ${label}`}>
+            <i className="fas fa-times"></i>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function VisualSection({ config, onChange }: VisualSectionProps) {
   const iconInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -22,6 +48,8 @@ export default function VisualSection({ config, onChange }: VisualSectionProps) 
   const [iconPreview, setIconPreview] = useState<string | null>(toDataUrl(config.iconBase64));
   const [logoPreview, setLogoPreview] = useState<string | null>(toDataUrl(config.logoBase64));
   const [privacyPreview, setPrivacyPreview] = useState<string | null>(toDataUrl(config.privacyBase64));
+  const [previewMode, setPreviewMode] = useState<'light' | 'dark'>('dark');
+  const isNextcore = (config.version || '').endsWith('-nextcore');
 
   // Update previews when config changes (e.g., when loading a saved config)
   useEffect(() => {
@@ -193,37 +221,64 @@ export default function VisualSection({ config, onChange }: VisualSectionProps) 
         </div>
       </div>
 
-      <div className="mt-3">
-        <label className="input-label">Accent Color (cor de destaque)</label>
-        <div className="flex items-center gap-2">
-          <input
-            type="color"
-            value={/^#[0-9a-fA-F]{6}$/.test(config.accentColor || '') ? config.accentColor : '#0071FF'}
-            onChange={(e) => onChange({ accentColor: e.target.value })}
-            className="h-9 w-14 rounded cursor-pointer bg-transparent border border-[#333] p-0"
-            aria-label="Accent color"
-          />
-          <input
-            type="text"
-            value={config.accentColor || ''}
-            onChange={(e) => onChange({ accentColor: e.target.value })}
-            placeholder="#0071FF — vazio = padrão RustDesk"
-            className="input-field flex-1"
-          />
-          {config.accentColor && (
-            <button
-              type="button"
-              onClick={() => onChange({ accentColor: '' })}
-              className="text-red-500 hover:text-red-400 text-xs px-2"
-              aria-label="Limpar cor de destaque"
-            >
-              <i className="fas fa-times"></i>
-            </button>
+      <div className="mt-4">
+        <label className="input-label">Theme colors</label>
+        <p className="text-xs text-gray-500 mb-2">
+          Opcional: vazio mantém a cor original do RustDesk. Vale para Windows 64-bit, macOS, Linux e Android
+          (não para o Windows 32-bit).
+          {isNextcore && ' No tema NextCore só a cor de destaque é usada.'}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <ColorField label="Accent (destaque)" stock="#0071FF" value={config.accentColor}
+            onChange={(v) => onChange({ accentColor: v })} />
+          {!isNextcore && (
+            <>
+              <ColorField label="Light surface (fundo claro)" stock="#EFEFF2" value={config.themeSurfaceLight}
+                onChange={(v) => onChange({ themeSurfaceLight: v })} />
+              <ColorField label="Dark surface (fundo escuro)" stock="#18191E" value={config.themeSurfaceDark}
+                onChange={(v) => onChange({ themeSurfaceDark: v })} />
+              <ColorField label='ID / "me"' stock="#21790B" value={config.themeMeColor}
+                onChange={(v) => onChange({ themeMeColor: v })} />
+            </>
           )}
         </div>
-        <p className="text-xs text-gray-500 mt-1">
-          Colore botões, abas selecionadas e destaques do app (tema Flutter). Deixe vazio para o azul padrão.
-        </p>
+        {config.platform === 'windows-x86' && (
+          <p className="text-yellow-500 text-xs mt-2">O Windows 32-bit usa a interface antiga: as cores não são aplicadas.</p>
+        )}
+
+        <div className="mt-4">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="input-label mb-0">Prévia do cliente</span>
+            {(['light', 'dark'] as const).map((m) => (
+              <button key={m} type="button" onClick={() => setPreviewMode(m)}
+                className={`text-xs px-2 py-0.5 rounded border ${previewMode === m ? 'border-primary text-white' : 'border-[#333] text-gray-400'}`}>
+                {m}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const accent = pick(config.accentColor, '#0071FF');
+            const light = previewMode === 'light';
+            const surface = light ? pick(isNextcore ? '' : config.themeSurfaceLight, '#EFEFF2') : pick(isNextcore ? '' : config.themeSurfaceDark, '#18191E');
+            const card = light ? '#FFFFFF' : '#24252B';
+            const me = pick(isNextcore ? '' : config.themeMeColor, '#21790B');
+            const text = light ? '#222' : '#ddd';
+            return (
+              <div className="rounded border border-[#333] p-3" style={{ background: surface }}>
+                <div className="flex items-center gap-2 text-xs font-semibold mb-2" style={{ color: text }}>
+                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: accent }}></span>
+                  {config.appName || 'App'}
+                </div>
+                <div className="rounded p-3" style={{ background: card }}>
+                  <div className="font-mono text-lg font-bold tracking-wider" style={{ color: me }}>1 234 567</div>
+                  <div className="text-xs mb-2" style={{ color: light ? '#666' : '#999' }}>ready to connect</div>
+                  <span className="inline-block text-xs text-white font-semibold px-3 py-1 rounded" style={{ background: accent }}>Connect</span>
+                </div>
+              </div>
+            );
+          })()}
+          <p className="text-xs text-gray-500 mt-1">Prévia aproximada; as cores são compiladas no cliente durante o build.</p>
+        </div>
       </div>
     </div>
   );
