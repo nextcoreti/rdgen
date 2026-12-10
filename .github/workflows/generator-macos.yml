@@ -248,6 +248,20 @@ jobs:
           sed -i '' -e "s|launchUrlString('https://rustdesk.com/privacy.html')|launchUrlString('${{ env.urlLink }}/privacy.html')|" ./flutter/lib/mobile/pages/settings_page.dart
           sed -i '' -e "s|https://rustdesk.com/privacy.html|${{ env.urlLink }}/privacy.html|" ./flutter/lib/desktop/pages/install_page.dart
 
+      # Panel theme colors (Accent, Light surface, Dark surface, ID/me) in the
+      # Flutter sources; themeColors.py fails the build if RustDesk moved them.
+      - name: theme colors
+        if: fromJson(inputs.extras).accentColor || fromJson(inputs.extras).themeSurfaceLight || fromJson(inputs.extras).themeSurfaceDark || fromJson(inputs.extras).themeMeColor
+        shell: bash
+        env:
+          THEME_ACCENT: ${{ fromJson(inputs.extras).accentColor }}
+          THEME_SURFACE_LIGHT: ${{ fromJson(inputs.extras).themeSurfaceLight }}
+          THEME_SURFACE_DARK: ${{ fromJson(inputs.extras).themeSurfaceDark }}
+          THEME_ME_COLOR: ${{ fromJson(inputs.extras).themeMeColor }}
+        run: |
+          curl -fsSL --retry 3 -o themeColors.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/themeColors.py
+          python3 themeColors.py --rustdesk-root .
+
       - name: change download link to custom
         if: env.downloadLink != 'https://rustdesk.com/download'
         continue-on-error: true

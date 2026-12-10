@@ -21,6 +21,9 @@ export default function GeneralSection({ config, onChange }: GeneralSectionProps
         onChange={(e) => onChange({ version: e.target.value as RustDeskVersion })}
         className="input-field"
       >
+        {config.version && !RUSTDESK_VERSIONS.includes(config.version) && (
+          <option value={config.version}>{config.version} (versão antiga)</option>
+        )}
         {RUSTDESK_VERSIONS.map((v) => (
           <option key={v} value={v}>
             {v.endsWith('-nextcore') ? `${v.replace(/-nextcore$/, '')} — tema NextCore (só Windows)` : v}
@@ -62,6 +65,23 @@ export default function GeneralSection({ config, onChange }: GeneralSectionProps
         className="input-field"
         placeholder="rustdesk"
       />
+
+      {config.platform === 'android' && (
+        <>
+          <label className="input-label">Android App ID</label>
+          <input
+            type="text"
+            value={config.androidAppId || ''}
+            onChange={(e) => onChange({ androidAppId: e.target.value.replace(/[^A-Za-z0-9_.]/g, '') })}
+            className="input-field"
+            placeholder="com.carriez.flutter_hbb (padrão)"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Identidade do app instalado (ex.: br.com.empresa.suporte). Com um ID próprio, o app não conflita com o RustDesk oficial no mesmo aparelho.
+            Vazio = padrão do RustDesk.
+          </p>
+        </>
+      )}
 
       <label className="input-label">Connection Type</label>
       <select
