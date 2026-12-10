@@ -3,6 +3,8 @@ export type Platform = 'windows' | 'windows-x86' | 'linux' | 'android' | 'macos'
 export type RustDeskVersion =
   | 'nightly'
   | '1.5.3-nextcore'
+  | '1.5.5'
+  | '1.5.4'
   | '1.5.3'
   | '1.5.1'
   | '1.5.0'
@@ -230,6 +232,8 @@ export const DEFAULT_BUILD_CONFIG: BuildConfig = {
 export const RUSTDESK_VERSIONS: RustDeskVersion[] = [
   'nightly',
   '1.5.3-nextcore',
+  '1.5.5',
+  '1.5.4',
   '1.5.3',
   '1.5.1',
   '1.5.0',
