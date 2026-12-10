@@ -19,6 +19,7 @@ import {
   saveBuildArtifact,
   getBuildArtifactPath,
   getBuildArtifactByExtension,
+  listBuildArtifacts,
   BUILDS_DIR,
 } from '../services/fileService';
 import {
@@ -186,9 +187,11 @@ router.get('/status/:jobId', (req: Request, res: Response) => {
 
   // Public route: never return the build config (it can hold the permanent password).
   const { config: _config, ...safeJob } = job;
+  // Every file the build uploaded (all architectures), for the "all files" list.
+  const files = job.status === 'completed' && !isMockMode() ? listBuildArtifacts(job.uuid) : [];
   res.json({
     success: true,
-    data: safeJob,
+    data: { ...safeJob, files },
   });
 });
 
@@ -241,6 +244,17 @@ router.get('/artifact/:jobId', (req: Request, res: Response) => {
   };
 
   const typeStr = type as string;
+
+  // Exact file of this build (any architecture). Only names that are in the
+  // build's own folder are accepted, so no path can escape it.
+  const requested = req.query.file;
+  if (typeof requested === 'string' && requested) {
+    if (!listBuildArtifacts(job.uuid).includes(requested)) {
+      return res.status(404).json({ success: false, error: 'Artifact not found' });
+    }
+    res.download(path.join(BUILDS_DIR, job.uuid, requested), requested);
+    return;
+  }
 
   // In mock mode, return a placeholder file
   if (isMockMode()) {
