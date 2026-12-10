@@ -189,9 +189,14 @@ export default function Home() {
     <main className="min-h-screen p-4 md:p-8">
       {/* Header with logout */}
       <div className="max-w-5xl mx-auto flex justify-between items-center mb-4">
-        <a href="/api-docs" className="text-blue-400 hover:text-blue-300 text-sm">
-          API Docs
-        </a>
+        <span className="flex gap-4">
+          <a href="/api-docs" className="text-blue-400 hover:text-blue-300 text-sm">
+            API Docs
+          </a>
+          <a href="/funcionalidades" className="text-blue-400 hover:text-blue-300 text-sm">
+            Funcionalidades
+          </a>
+        </span>
         {isAdmin() && (
           <a href="/admin/usuarios" className="text-blue-400 hover:text-blue-300 text-sm">
             <i className="fas fa-cog mr-1"></i>Admin
