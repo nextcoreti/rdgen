@@ -540,6 +540,46 @@ jobs:
           convert ./res/128x128.png -resize 200% ./flutter/assets/128x128@2x.png || true
           cp ./flutter/assets/icon.svg ./res/scalable.svg
 
+      # repo.maven.apache.org answers 429 (Too Many Requests) to GitHub runners
+      # and the Gradle build fails. Point every mavenCentral() at Google's mirror
+      # of Maven Central (same files) and cache what Gradle downloads.
+      - name: Gradle Maven Central mirror
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def useMirror = { RepositoryHandler repos ->
+            repos.withType(MavenArtifactRepository).configureEach { r ->
+              def u = r.url.toString()
+              if (u.startsWith('https://repo.maven.apache.org/maven2') || u.startsWith('https://repo1.maven.org/maven2')) {
+                r.url = MIRROR
+              }
+            }
+          }
+          beforeSettings { s ->
+            useMirror(s.pluginManagement.repositories)
+            useMirror(s.buildscript.repositories)
+            useMirror(s.dependencyResolutionManagement.repositories)
+          }
+          allprojects { p ->
+            useMirror(p.buildscript.repositories)
+            useMirror(p.repositories)
+          }
+          EOF
+          echo "Gradle: mavenCentral() -> Google mirror"
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-android-${{ env.VERSION }}-${{ matrix.job.target }}-${{ hashFiles('flutter/android/settings.gradle', 'flutter/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-android-${{ env.VERSION }}-${{ matrix.job.target }}-
+            gradle-android-${{ env.VERSION }}-
+
       - name: Build rustdesk
         shell: bash
         env:
