@@ -78,7 +78,10 @@ export function getBuildArtifactByExtension(uuid: string, extension: string): { 
     return null;
   }
 
-  const files = fs.readdirSync(uuidDir);
+  // Linux builds ship x86_64 and aarch64 files; readdir order puts aarch64
+  // first, so prefer x86_64/amd64 for the generic deb/rpm/AppImage buttons.
+  const isX64 = (f: string) => /x86_64|amd64|x64/i.test(f);
+  const files = fs.readdirSync(uuidDir).sort((a, b) => Number(isX64(b)) - Number(isX64(a)));
   const normalizedExt = extension.toLowerCase().startsWith('.') ? extension.toLowerCase() : `.${extension.toLowerCase()}`;
 
   // Special handling for different file types
@@ -127,7 +130,9 @@ export function listBuildArtifacts(uuid: string): string[] {
   if (!fs.existsSync(uuidDir)) {
     return [];
   }
-  return fs.readdirSync(uuidDir);
+  return fs.readdirSync(uuidDir)
+    .filter(f => fs.statSync(path.join(uuidDir, f)).isFile())
+    .sort();
 }
 
 export function cleanupOldFiles(maxAgeMs: number = 24 * 60 * 60 * 1000): void {
