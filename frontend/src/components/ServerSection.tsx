@@ -1,6 +1,6 @@
 'use client';
 
-import { BuildConfig } from '@/types';
+import { BuildConfig, API_HEARTBEAT_MIN, API_HEARTBEAT_MAX, supportsApiHeartbeatInterval } from '@/types';
 
 interface ServerSectionProps {
   config: BuildConfig;
@@ -41,6 +41,26 @@ export default function ServerSection({ config, onChange }: ServerSectionProps) 
         className="input-field"
         placeholder="https://rustdesk.example.com:21114"
       />
+
+      {supportsApiHeartbeatInterval(config.version) && (
+        <>
+          <label className="input-label mt-3">Intervalo do heartbeat da API (segundos)</label>
+          <input
+            type="number"
+            min={API_HEARTBEAT_MIN}
+            max={API_HEARTBEAT_MAX}
+            step={1}
+            value={config.apiHeartbeatInterval || ''}
+            onChange={(e) => onChange({ apiHeartbeatInterval: e.target.value.replace(/\D/g, '') })}
+            className="input-field"
+            placeholder="15 (padrão do RustDesk)"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Com que frequência o cliente avisa o API Server quando não há sessão aberta ({API_HEARTBEAT_MIN} a {API_HEARTBEAT_MAX} s).
+            Em sessão ativa continua a cada 3 s. Vazio = 15 s. Só a partir da versão 1.5.4.
+          </p>
+        </>
+      )}
 
       <label className="input-label">Custom URL (links)</label>
       <input

@@ -1,4 +1,7 @@
-import { BuildConfig, CustomJson, ExtrasJson, GitHubWorkflowInputs } from '../types';
+import {
+  BuildConfig, CustomJson, ExtrasJson, GitHubWorkflowInputs,
+  API_HEARTBEAT_MIN, API_HEARTBEAT_MAX, supportsApiHeartbeatInterval,
+} from '../types';
 
 export function buildCustomJson(config: BuildConfig): CustomJson {
   const custom: CustomJson = {
@@ -104,6 +107,14 @@ export function buildCustomJson(config: BuildConfig): CustomJson {
     config.showMyGroupTab ?? true,
   ];
   custom['override-settings']['peer-tab-visible'] = peerTabVisible;
+
+  // Idle API heartbeat interval (RustDesk 1.5.4+). Override so the client
+  // cannot change it; a manual Override Settings line still wins below.
+  const hb = String(config.apiHeartbeatInterval ?? '').trim();
+  if (hb && /^\d+$/.test(hb) && supportsApiHeartbeatInterval(config.version)) {
+    const secs = Math.min(API_HEARTBEAT_MAX, Math.max(API_HEARTBEAT_MIN, Number(hb)));
+    custom['override-settings']['api-idle-heartbeat-interval-seconds'] = String(secs);
+  }
 
   // Parse manual settings
   if (config.defaultSettings) {

@@ -57,6 +57,7 @@ export interface BuildConfig {
   downloadLink: string;
   companyName: string;
   supportName?: string;
+  apiHeartbeatInterval?: string;  // seconds (15-300), '' = RustDesk default (15); 1.5.4+
   approveMode: ApproveMode;
   permanentPassword: string;
   denyLanDiscovery: boolean;
@@ -206,4 +207,17 @@ export interface ApiKey {
   lastResetDate?: string;
   // Default config overrides (tenant can set defaults)
   defaultConfig?: Partial<BuildConfig>;
+}
+
+// RustDesk 1.5.4 added the advanced option api-idle-heartbeat-interval-seconds
+// (idle /api/heartbeat interval, 15-300 s). Older versions ignore it.
+export const API_HEARTBEAT_MIN = 15;
+export const API_HEARTBEAT_MAX = 300;
+export function supportsApiHeartbeatInterval(version?: string): boolean {
+  if (!version) return false;
+  if (version === 'nightly') return true;
+  const m = version.replace(/-nextcore$/, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return false;
+  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return a > 1 || (a === 1 && (b > 5 || (b === 5 && c >= 4)));
 }
