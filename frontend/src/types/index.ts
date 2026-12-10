@@ -251,7 +251,6 @@ export const RUSTDESK_VERSIONS: RustDeskVersion[] = [
   'nightly',
   '1.5.5',
   '1.5.4',
-  '1.5.3-nextcore',
   '1.5.3',
   '1.5.1',
   '1.5.0',
