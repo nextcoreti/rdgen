@@ -338,11 +338,22 @@ jobs:
           curl -fsSL --retry 3 -o themeColors.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/themeColors.py
           python3 themeColors.py --rustdesk-root .
 
+      - name: remote branding (RMM)
+        if: fromJson(inputs.extras).ncBrandingUrl
+        shell: bash
+        env:
+          NC_BRANDING_URL: ${{ fromJson(inputs.extras).ncBrandingUrl }}
+          PYTHONUTF8: "1"
+        run: |
+          curl -fsSL --retry 3 -o remoteBranding.py https://raw.githubusercontent.com/nextcoreti/rdgen/refs/heads/master/.github/patches/remoteBranding.py
+          python remoteBranding.py .
+
       - name: set connection window support name
-        if: fromJson(inputs.extras).supportName
+        if: fromJson(inputs.extras).supportName || fromJson(inputs.extras).ncBrandingUrl
         shell: bash
         env:
           SUPPORT_NAME: ${{ fromJson(inputs.extras).supportName }}
+          NC_REMOTE_BRANDING: ${{ fromJson(inputs.extras).ncBrandingUrl != '' && 'Y' || '' }}
           THEME_ACCENT: ${{ fromJson(inputs.extras).accentColor }}
           PYTHONUTF8: "1"
         run: |
