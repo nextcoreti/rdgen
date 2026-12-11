@@ -4,6 +4,13 @@ import {
 } from '../types';
 
 // '#RRGGBB' or '' (anything else is dropped so the workflow keeps the stock color).
+// RMM host for remote branding: bare hostname (an https:// prefix or trailing
+// slash is tolerated), lower-case; '' if invalid.
+export function rmmHost(v?: string): string {
+  const h = (v || '').trim().replace(/^https:\/\//i, '').replace(/\/+$/, '').toLowerCase();
+  return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) ? h : '';
+}
+
 function hexColor(v?: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(v || '') ? (v as string) : '';
 }
@@ -190,6 +197,11 @@ export function buildExtrasJson(
     compname: sanitizeBrandText(config.companyName, 150) || 'Purslane Ltd',
     // Big line of the connection window (NextCore theme only); '' = upstream layout.
     supportName: sanitizeBrandText(config.supportName, 40),
+    // Remote branding (RMM): only stock desktop builds. The path is the same on
+    // every RMM server; only the host changes (prod, hml, labs).
+    ncBrandingUrl: config.remoteBranding && !isNextcore && rmmHost(config.rmmDomain)
+      ? `https://${rmmHost(config.rmmDomain)}/api/rustdesk-branding.php`
+      : '',
     // Accent color baked into the Flutter theme. Validate to #RRGGBB; otherwise
     // send '' so the workflow skips the patch and keeps RustDesk's default blue.
     accentColor: hexColor(config.accentColor),
