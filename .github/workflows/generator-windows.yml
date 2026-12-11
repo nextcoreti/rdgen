@@ -410,6 +410,16 @@ jobs:
           customHeaders: '{"Content-Type": "application/json"}'
           data: '{"uuid": "${{ inputs.uuid }}", "status": "10% complete"}'
 
+      # The windows-2022 image dropped unzip from PATH (actions/runner-images#15504);
+      # subosito/flutter-action needs it to unpack the Flutter SDK.
+      - name: Ensure unzip (flutter-action)
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            choco install unzip -y --no-progress
+          fi
+          command -v unzip || { echo "::error::unzip not available"; exit 1; }
+
       - name: Install flutter
         uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
         with:
