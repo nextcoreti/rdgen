@@ -60,7 +60,7 @@ export interface BuildConfig {
   companyName: string;
   supportName?: string;
   remoteBranding?: boolean;  // branding from the RMM at runtime (nc-company option)
-  brandingUrl?: string;      // RMM endpoint, https
+  rmmDomain?: string;        // RMM host; endpoint path is fixed
   apiHeartbeatInterval?: string;  // seconds (15-300), '' = RustDesk default (15); 1.5.4+
   approveMode: ApproveMode;
   permanentPassword: string;

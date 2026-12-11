@@ -71,7 +71,7 @@ export interface BuildConfig {
   companyName: string;
   supportName?: string;
   remoteBranding?: boolean;
-  brandingUrl?: string;
+  rmmDomain?: string;
   apiHeartbeatInterval?: string;
 
   // Security
@@ -199,7 +199,7 @@ export const DEFAULT_BUILD_CONFIG: BuildConfig = {
   companyName: '',
   supportName: '',
   remoteBranding: false,
-  brandingUrl: '',
+  rmmDomain: '',
   apiHeartbeatInterval: '',
   approveMode: 'password-click',
   permanentPassword: '',

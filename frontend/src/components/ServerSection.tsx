@@ -116,18 +116,23 @@ export default function ServerSection({ config, onChange }: ServerSectionProps) 
       </label>
       {config.remoteBranding && (
         <>
-          <label className="input-label mt-2">URL do branding no RMM</label>
+          <label className="input-label mt-2">Servidor do RMM</label>
           <input
-            type="url"
-            value={config.brandingUrl || ''}
-            onChange={(e) => onChange({ brandingUrl: e.target.value })}
+            type="text"
+            list="rmm-domains"
+            value={config.rmmDomain || ''}
+            onChange={(e) => onChange({ rmmDomain: e.target.value })}
             className="input-field"
-            placeholder="https://.../api/rustdesk-branding.php"
+            placeholder="ex.: hml-rmm.suporte.net.br"
           />
+          <datalist id="rmm-domains">
+            <option value="hml-rmm.suporte.net.br">Homologação</option>
+          </datalist>
           <p className="text-xs text-gray-500 mt-1">
-            O cliente busca nome do suporte, logo e contatos da empresa gravada no computador com{' '}
+            Só o domínio; o caminho <code>/api/rustdesk-branding.php</code> é o mesmo em todo RMM.
+            O cliente busca a marca do tenant (nome, logo e contatos) da empresa gravada no computador com{' '}
             <code>rustdesk --option nc-company &lt;uuid&gt;</code> (pelo RMM). O nome acima vira o reserva.
-            Só https. Windows, macOS e Linux. Com Disable Settings, inclua{' '}
+            O RMM só responde para computadores cadastrados nessa empresa. Windows, macOS e Linux. Com Disable Settings, inclua{' '}
             <code>allow-command-line-settings-when-settings-disabled=Y</code> em Override Settings.
           </p>
         </>
