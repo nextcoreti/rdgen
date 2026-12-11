@@ -3,7 +3,9 @@
 company name in the big line and the technician's name smaller below it, and
 make the header gradient follow the accent color.
 
-Env: SUPPORT_NAME (required), THEME_ACCENT (optional, #RRGGBB).
+Env: SUPPORT_NAME, THEME_ACCENT (optional, #RRGGBB), NC_REMOTE_BRANDING (Y =
+the name comes from the RMM at runtime via remote_branding.dart, with
+SUPPORT_NAME as fallback; remoteBranding.py must run first).
 Anchors on the code itself (flutter/lib/desktop/pages/server_page.dart) and
 fails the build if it is not found. Written for RDGEN (nextcoreti/rdgen).
 """
@@ -26,7 +28,8 @@ def dart_str(v):
 
 
 name = dart_str(os.environ.get("SUPPORT_NAME", ""))
-if not name:
+remote = os.environ.get("NC_REMOTE_BRANDING", "") == "Y"
+if not name and not remote:
     print("SUPPORT_NAME empty; nothing to do")
     sys.exit(0)
 
@@ -40,7 +43,15 @@ m = list(old.finditer(s))
 if len(m) != 1:
     fail(f"connection window header (client.name) found {len(m)} times in server_page.dart - review the support name step")
 i = m[0].group("i")
-new = (
+if remote:
+    new = f"{i}NcSupportHeader(clientName: client.name, fallbackSupportName: '{name}'),"
+    imp = "import 'package:flutter/material.dart';\n"
+    if s.count(imp) != 1:
+        fail("material import not found in server_page.dart - review the support name step")
+    s = s.replace(imp, imp + "import 'package:flutter_hbb/nextcore/remote_branding.dart';\n")
+    m = list(old.finditer(s))
+else:
+  new = (
     f"{i}Text(\n"
     f"{i}  '{name}',\n"
     f"{i}  style: TextStyle(\n"

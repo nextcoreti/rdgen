@@ -105,6 +105,33 @@ export default function ServerSection({ config, onChange }: ServerSectionProps) 
         Fica em destaque na janela que o cliente vê quando alguém conecta, com o nome do técnico menor embaixo.
         O fundo dessa janela segue a cor de destaque (Visual). Windows, macOS e Linux.
       </p>
+
+      <label className="checkbox-label mt-4">
+        <input
+          type="checkbox"
+          checked={!!config.remoteBranding}
+          onChange={(e) => onChange({ remoteBranding: e.target.checked })}
+        />
+        <span>Branding pelo RMM (um executável para todas as empresas)</span>
+      </label>
+      {config.remoteBranding && (
+        <>
+          <label className="input-label mt-2">URL do branding no RMM</label>
+          <input
+            type="url"
+            value={config.brandingUrl || ''}
+            onChange={(e) => onChange({ brandingUrl: e.target.value })}
+            className="input-field"
+            placeholder="https://.../api/rustdesk-branding.php"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            O cliente busca nome do suporte, logo e contatos da empresa gravada no computador com{' '}
+            <code>rustdesk --option nc-company &lt;uuid&gt;</code> (pelo RMM). O nome acima vira o reserva.
+            Só https. Windows, macOS e Linux. Com Disable Settings, inclua{' '}
+            <code>allow-command-line-settings-when-settings-disabled=Y</code> em Override Settings.
+          </p>
+        </>
+      )}
     </div>
   );
 }

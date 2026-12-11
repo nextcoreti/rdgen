@@ -190,6 +190,11 @@ export function buildExtrasJson(
     compname: sanitizeBrandText(config.companyName, 150) || 'Purslane Ltd',
     // Big line of the connection window (NextCore theme only); '' = upstream layout.
     supportName: sanitizeBrandText(config.supportName, 40),
+    // Remote branding (RMM): only stock desktop builds, only a plain https URL.
+    ncBrandingUrl: config.remoteBranding && !isNextcore
+      && /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9._~\/-]*)?$/.test((config.brandingUrl || '').trim())
+      ? (config.brandingUrl as string).trim()
+      : '',
     // Accent color baked into the Flutter theme. Validate to #RRGGBB; otherwise
     // send '' so the workflow skips the patch and keeps RustDesk's default blue.
     accentColor: hexColor(config.accentColor),

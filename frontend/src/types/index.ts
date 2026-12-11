@@ -70,6 +70,8 @@ export interface BuildConfig {
   downloadLink: string;
   companyName: string;
   supportName?: string;
+  remoteBranding?: boolean;
+  brandingUrl?: string;
   apiHeartbeatInterval?: string;
 
   // Security
@@ -196,6 +198,8 @@ export const DEFAULT_BUILD_CONFIG: BuildConfig = {
   downloadLink: '',
   companyName: '',
   supportName: '',
+  remoteBranding: false,
+  brandingUrl: '',
   apiHeartbeatInterval: '',
   approveMode: 'password-click',
   permanentPassword: '',
