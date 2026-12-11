@@ -105,6 +105,38 @@ export default function ServerSection({ config, onChange }: ServerSectionProps) 
         Fica em destaque na janela que o cliente vê quando alguém conecta, com o nome do técnico menor embaixo.
         O fundo dessa janela segue a cor de destaque (Visual). Windows, macOS e Linux.
       </p>
+
+      <label className="checkbox-label mt-4">
+        <input
+          type="checkbox"
+          checked={!!config.remoteBranding}
+          onChange={(e) => onChange({ remoteBranding: e.target.checked })}
+        />
+        <span>Branding pelo RMM (um executável para todas as empresas)</span>
+      </label>
+      {config.remoteBranding && (
+        <>
+          <label className="input-label mt-2">Servidor do RMM</label>
+          <input
+            type="text"
+            list="rmm-domains"
+            value={config.rmmDomain || ''}
+            onChange={(e) => onChange({ rmmDomain: e.target.value })}
+            className="input-field"
+            placeholder="ex.: hml-rmm.suporte.net.br"
+          />
+          <datalist id="rmm-domains">
+            <option value="hml-rmm.suporte.net.br">Homologação</option>
+          </datalist>
+          <p className="text-xs text-gray-500 mt-1">
+            Só o domínio; o caminho <code>/api/rustdesk-branding.php</code> é o mesmo em todo RMM.
+            O cliente busca a marca do tenant (nome, logo e contatos) da empresa gravada no computador com{' '}
+            <code>rustdesk --option nc-company &lt;uuid&gt;</code> (pelo RMM). O nome acima vira o reserva.
+            O RMM só responde para computadores cadastrados nessa empresa. Windows, macOS e Linux. Com Disable Settings, inclua{' '}
+            <code>allow-command-line-settings-when-settings-disabled=Y</code> em Override Settings.
+          </p>
+        </>
+      )}
     </div>
   );
 }

@@ -59,6 +59,8 @@ export interface BuildConfig {
   downloadLink: string;
   companyName: string;
   supportName?: string;
+  remoteBranding?: boolean;  // branding from the RMM at runtime (nc-company option)
+  rmmDomain?: string;        // RMM host; endpoint path is fixed
   apiHeartbeatInterval?: string;  // seconds (15-300), '' = RustDesk default (15); 1.5.4+
   approveMode: ApproveMode;
   permanentPassword: string;
@@ -192,6 +194,7 @@ export interface ExtrasJson {
   removeNewVersionNotif: string;
   compname: string;
   supportName?: string;  // connection window big line (NextCore theme)
+  ncBrandingUrl?: string;  // remote branding endpoint; '' = off
   accentColor?: string;  // #RRGGBB baked into the Flutter theme; '' = RustDesk default
   themeSurfaceLight?: string;
   themeSurfaceDark?: string;
